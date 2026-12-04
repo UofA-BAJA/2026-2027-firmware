@@ -15,9 +15,10 @@ comments
 
 namespace BajaWildcatRacing {
 
-    Coms::Coms(ProcedureScheduler& procedureScheduler)
+    Coms::Coms(ProcedureScheduler& procedureScheduler, DataStorage& dataStorage)
     :rf95(RADIO_CS_PIN, RADIO_INT_PIN)
-    ,procedureScheduler(procedureScheduler) {
+    ,procedureScheduler(procedureScheduler)
+    ,dataStorage(dataStorage) {
 
         std::fill(dataTypeMask, dataTypeMask+32, 0xFF);
         radioThread = std::thread(&Coms::executeRadio, this);
@@ -33,8 +34,15 @@ namespace BajaWildcatRacing {
     }
 
     void Coms::end(){
-        running = false;
         std::cout << "Coms are stopping..." << std::endl;
+        running = false;
+
+        if (radioThread.joinable()) {
+            radioThread.join();  // Wait for the thread to finish
+        }
+
+        std::cout << "Coms stopped." << std::endl;
+        
     }
 
     void Coms::executeRadio(){
@@ -47,6 +55,7 @@ namespace BajaWildcatRacing {
             return;
         }
 
+        //Set frequency, set max output power, set the same modem config as the pit
         rf95.setFrequency(915.0);
         rf95.setTxPower(23, false); //Selects maximum power for the LoRa module
         rf95.setModemConfig(RH_RF95::Bw500Cr45Sf128); //Selects maximum bitrate 
@@ -65,6 +74,7 @@ namespace BajaWildcatRacing {
 
         std::chrono::steady_clock::time_point lastRxTime = std::chrono::steady_clock::now();
 
+        //Main loop
         while(running){
             startTime = std::chrono::steady_clock::now();
 
@@ -166,6 +176,7 @@ namespace BajaWildcatRacing {
         if(switchToRX){
             currentPitCommandState = PitCommandState::WAIT_COMMAND_RECIEVE;
             rxSuccessful = false;
+            rxMalformed = false;
         }
         //Send final packet if there's actually data there
         if(sentDataLength > 0){
@@ -220,7 +231,8 @@ namespace BajaWildcatRacing {
         uint8_t switchFlag = (1 & rxSwitchFlag);
         uint8_t rxSuccessFlag = (1 & rxSuccessful) << 1;
         uint8_t overloadFlag = (1 & overloaded) << 2;
-        rf95.setHeaderFlags(switchFlag | rxSuccessFlag | overloadFlag);
+        uint8_t rxMalformedFlag = (1 & rxMalformed) << 3;
+        rf95.setHeaderFlags(switchFlag | rxSuccessFlag | overloadFlag | rxMalformedFlag);
 
 
         // std::cout << "about to send the data" << std::endl;
@@ -252,38 +264,100 @@ namespace BajaWildcatRacing {
                 }else{
                     //Actual command recieved
                     for(int i = 0; i < rxLength; i++){
-                        if(rxBuffer[i] == 0){
+                        Command c = (Command)rxBuffer[i];
+
+                        if(c == Command::RADIO_FREQUENCY_CHANGE){
                             //Change frequency 
                             i++;
                             if(rxLength - i < 4){
                                 //Not enough i's left 
                                 std::cerr << "Error: recieved too short of a frame for the frequency change command" << std::endl;
-                                rf95.setModeIdle();
-                                return;
+                                rxMalformed = true;
+                                break;
                             }
                         
                             memcpy(&currentFrequency, rxBuffer, 4);
                             i += 3; //don't want to skip over the end, only skip 3 places
-                            // std::cout << "recieved frequency command: " << std::endl;
-                        }else if(rxBuffer[i] == 1){
+                        }else if(c == Command::RADIO_DATA_CHANGE){
                             //Change commands
                             i++;
                             if(rxLength - i < 32){
                                 //Not enough i's left 
                                 std::cerr << "Error: recieved too short of a frame for the data change command" << std::endl;
-                                rf95.setModeIdle();
-                                return;
+                                rxMalformed = true;
+                                break;
                             }
                         
                             memcpy(dataTypeMask, rxBuffer, 32);
                             i += 31; //don't want to skip over the end, only skip 31 places
+                        }else if(c == Command::END_LOG){
+                            //End log: stop data logger, and stop logging procedures
+                            dataStorage.end();
+                            procedureScheduler.receiveComCommand(c);
+                        }else if(c == Command::START_LOG){
+                            //Start log: start data logger, and start logging procedures. Also get input string
+                            i++;
+
+                            //avoid segfault
+                            if(i >= rxLength){
+                                //start anyway but don't name
+                                dataStorage.start();
+                                std::cerr << "Error: didn't get the database title length" << std::endl;
+                                rxMalformed = true;
+                                break;
+                            }
+
+                            uint8_t dbTitleLen = rxBuffer[i];
+
+                            i++; //increment to start
+                            //TODO: have a condition for max length (is it too long?)
+                            if(rxLength - i < dbTitleLen){
+                                //If we recieved not enough for the title, start anyway but don't name.
+                                dataStorage.start();
+                                std::cerr << "Error: recieved too short of a frame for data storage start" << std::endl;
+                                rxMalformed = true;
+                                break;
+                            }else if(rxLength > 150){
+                                //Title too long (this is an aribtrary value rn)
+                                dataStorage.start();
+                                std::cerr << "Error: title for data storage start too long" << std::endl;
+                                rxMalformed = true;
+                                break;
+                            }else{
+                                //copy out name buffer
+                                char nameBuffer[dbTitleLen];
+                                memcpy(nameBuffer, rxBuffer+i, dbTitleLen);
+
+                            
+                                //convert to C++ string
+                                std::string cpp_str(nameBuffer, dbTitleLen);
+
+                                //validate
+                                //allow letters, numbers, (underscore) (dash) (!) (space) (parenthesis)
+                                std::regex pattern("^[a-zA-Z0-9 _\\- !\\(\\)]{1,150}$");
+                                if(std::regex_match(cpp_str, pattern)){
+                                    dataStorage.start(cpp_str); 
+                                }else{
+                                    std::cerr << "Invalid filename recieved." << std::endl;
+                                    dataStorage.start();
+                                    rxMalformed = true;
+                                }
+
+                                i += dbTitleLen - 1; //don't want to skip over the end
+                            }
+
+                            //Still run the procedure scheduler start
+                            procedureScheduler.receiveComCommand(c);
+                        }else if(c == Command::SET_BOUNDING_BOX){
+                            //TODO: implement
+                        }else if(c == Command::LAP_INCREMENT){
+                            //TODO: implement 
                         }else{
                             //Non-special command
-                            // i++;
-                            // std::cout << "proc scheduler command recieved" << std::endl;
-                            procedureScheduler.receiveComCommand((Command)rxBuffer[i]);
+                            procedureScheduler.receiveComCommand(c);
                         }
                     }
+
                     rf95.setModeIdle();
                     rxSuccessful = true;
                 }
