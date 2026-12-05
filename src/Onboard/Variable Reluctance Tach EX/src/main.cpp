@@ -3,20 +3,30 @@
 
 CANTProtocol CAN(10, 2, 0x2);
 
+// Define the analog pin and constant
+const int analogPin = A0;  // Analog input pin connected to the sensor
 
-// put function declarations here:
-int myFunction(int, int);
+
+void builder(unsigned char dataLength, byte* incomingData, unsigned long callbackID) {
+
+    float rpm = analogRead(analogPin);
+    CAN.sendRequestResponse(rpm, callbackID);
+}   
 
 void setup() {
-  // put your setup code here, to run once:
-  int result = myFunction(2, 3);
+    Serial.begin(115200);  // Initialize serial communication
+    pinMode(analogPin, INPUT);  // Set the analog pin as an input
+    
+
+    CAN.registerRequest(0x00, builder);
+    while(!CAN.begin()){
+        // CAN.end();
+        delay(100);
+    }
+
+    Serial.println("Init OK!");
 }
 
 void loop() {
-  // put your main code here, to run repeatedly:
-}
-
-// put function definitions here:
-int myFunction(int x, int y) {
-  return x + y;
+    CAN.execute();
 }
