@@ -61,9 +61,9 @@ namespace BajaWildcatRacing
         bp.front = frontBrakePressure.getBrakePressure();
         bp.rear = rearBrakePressure.getBrakePressure();
 
-	BrakePressure bp_psi;
-	bp_psi.front = (bp.front - 102.0) / (921.0 - 102.0) * 5000.0;
-	bp_psi.rear = (bp.rear - 102.0) / (921.0 - 102.0) * 5000.0;
+        BrakePressure bp_psi;
+        bp_psi.front = (bp.front - 102.0) / (921.0 - 102.0) * 5000.0;
+        bp_psi.rear = (bp.rear - 102.0) / (921.0 - 102.0) * 5000.0;
         return bp_psi;
     }
 
