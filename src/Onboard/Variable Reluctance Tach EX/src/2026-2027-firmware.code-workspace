@@ -1,0 +1,12 @@
+{
+	"folders": [
+		{
+			"path": "../../../.."
+		},
+		{
+			"name": "Variable Reluctance Tach EX",
+			"path": "../../../../../../PlatformIO/Projects/Variable Reluctance Tach EX"
+		}
+	],
+	"settings": {}
+}
