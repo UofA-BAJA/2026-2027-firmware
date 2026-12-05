@@ -9,7 +9,7 @@
 
 #include <sqlite3.h>
 #include <iostream>
-#include <string.h>
+#include <string>
 #include <queue>
 
 #include <mutex>
@@ -30,14 +30,12 @@ namespace BajaWildcatRacing
 
     class DataStorage {
         public:
-            DataStorage(const char* path);
+            DataStorage();
+            void start();
+            void start(std::string name);
             void end();
 
-            // lol idk why this function even exists
-            int getData();
-
-            void insertCar(std::string name, int competitionYear);
-            void insertSensor(std::string name, std::string manufacturer, std::string model, std::string sensorType, std::string description);
+            void setStoragePath(const char* path);
 
             void storeData(ShockDisplacement data);
             void storeData(RotationXYZ rotData, AccelerationXYZ accData);
@@ -58,19 +56,17 @@ namespace BajaWildcatRacing
             std::queue<sqlite3_stmt *> insertBuffer;
 
             std::thread updateDBThread;
-            std::atomic<bool> running = true;
+            std::atomic<bool> running = false;
+
+            //path to storage location
+            std::string storagePath;
+            std::string fileName;
 
 
             void queueSqlStatement(sqlite3_stmt *statement);
 
-            void setupDatabase(const char* path);
+            void setupDatabase();
             void updateDatabase();
-
-            void storeLinearActuator(const char* sensor, int sensor_len, float displacement);
-            void storeBrakePressure(const char* sensor, int sensor_len, float psi);
-            void storeTachometer(const char* sensor, int sensor_len, float rpm);
-
-
 
     };
 
