@@ -3,6 +3,99 @@
 #include <SparkFun_u-blox_GNSS_Arduino_Library.h>
 #include "CANTProtocol.h"
 
+CANTProtocol CAN(13, 5, 0xA); //need to check pins
+SFE_UBLOX_GNSS myGNSS; 
+
+
+
+typedef struct GPSPosition{
+    float longitude;
+    float latitude;
+    float altitude;
+} GPSPosition;
+
+
+void builderP(unsigned char dataLength, byte* incomingData, unsigned long callbackID){
+    GPSPosition pos;
+    
+    pos.longitude = myGNSS.getLongitude();
+    pos.latitude = myGNSS.getLatitude();
+    pos.altitude = myGNSS.getAltitude();
+    
+    CAN.sendRequestResponse(pos, callbackID);
+}
+
+void builderT(unsigned char dataLength, byte* incomingData, unsigned long callbackID){
+    uint32_t time = 0;
+    
+    time = myGNSS.getUnixEpoch();
+        
+    CAN.sendRequestResponse(time, callbackID);
+}
+
+void builderR(unsigned char dataLength, byte* incomingData, unsigned long callbackID){
+    uint8_t status = 0;
+    
+    status = myGNSS.getFixType();
+    
+    // Serial.println(status);
+    if (status < 3){
+        CAN.sendRequestResponse(false, callbackID);
+    }
+    else {
+        CAN.sendRequestResponse(true, callbackID);
+    }
+}
+
+void setup()
+{
+    Serial.begin(115200);
+    Wire.begin();
+    Wire.setClock(400000);
+
+    while(!myGNSS.begin()){ 
+        delay(100);
+    }
+
+    myGNSS.setI2COutput(COM_TYPE_UBX); //Set the I2C port to output UBX only (turn off NMEA noise)  
+    myGNSS.saveConfigSelective(VAL_CFG_SUBSEC_IOPORT); //Save (only) the communications port settings to flash and BBR
+
+    CAN.registerRequest(0, builderP);
+    CAN.registerRequest(1, builderT);
+    CAN.registerRequest(2, builderR);
+
+    while(!CAN.begin()){
+      delay(100);
+    }
+}
+
+void loop(){
+    CAN.execute();
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// Old code for refrence
+
+/*  
+#include <Arduino.h>
+#include <Wire.h>
+#include <SparkFun_u-blox_GNSS_Arduino_Library.h>
+#include "CANTProtocol.h"
+
 CANTProtocol CAN(5,17,0xA); //need to check pins
 SFE_UBLOX_GNSS myGNSS;
 
@@ -117,3 +210,5 @@ void readGPS(void *pvParameters){
         delay(30);
     }
 }
+
+*/
