@@ -30,7 +30,12 @@ namespace BajaWildcatRacing
 
     EngineRPM DrivetrainSubsystem::getEngineRPM(){
         EngineRPM r;
-        r.rpm = tachometer.getEngineRPM();
+        float voltage = (tachometer.getEngineRPM() / 1023.0) * 5.0;
+
+        float rpm = -16.046 * (voltage * voltage);  // Adjust the equation as needed for your application
+        rpm += 1219.1 * voltage;
+        rpm += -6.8501;
+        r.rpm = rpm;
         return r;
     }
 
