@@ -2,17 +2,21 @@
 #include "CANTProtocol.h"
 
 typedef struct displacement{
-  float left;
-  float right;
+  float frontLeft;
+  float frontRight;
+  float rearLeft;
+  float rearRight;
 } Displacement;
 //5 is the CAN ID for one of the displacement sensors
 //Change it to 6 for one of the sensors
-CANTProtocol CAN(10, 2, 0x6);
+CANTProtocol CAN(10, 2, 0x5);
 
 void builder(unsigned char dataLength, byte* incomingData, unsigned long callbackID){
   Displacement x;
-  x.left = analogRead(A2);
-  x.right = analogRead(A3);
+  x.frontLeft = analogRead(A0);
+  x.frontRight = analogRead(A1);
+  x.rearLeft = analogRead(A2);
+  x.rearRight = analogRead(A3);
   CAN.sendRequestResponse(x, callbackID);
 }
 

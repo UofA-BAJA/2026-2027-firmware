@@ -6,11 +6,6 @@
 namespace BajaWildcatRacing
 {
 
-    typedef struct ShockDisplacementPair{
-        float left;
-        float right;
-    }ShockDisplacementPair;
-
     class Displacement : CANDevice {
 
         public:
@@ -19,10 +14,10 @@ namespace BajaWildcatRacing
 
             
 
-            ShockDisplacementPair getDisplacement();
+            ShockDisplacement getDisplacement();
 
         private:
-            ShockDisplacementPair disp;
+            ShockDisplacement disp;
 
 
     };

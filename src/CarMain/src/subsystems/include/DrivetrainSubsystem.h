@@ -42,8 +42,8 @@ namespace BajaWildcatRacing
             BrakePressureSensor frontBrakePressure;
             BrakePressureSensor rearBrakePressure;
 
-            Displacement frontDisplacement;
-            Displacement rearDisplacement;
+            Displacement ShockDisplacement;
+        
             
             bool cvtIsHot = false;
 

@@ -9,8 +9,7 @@ namespace BajaWildcatRacing
     , spedometer(canDispatcher, Device::Devices::SPEDOMETER)
     , frontBrakePressure(canDispatcher, Device::Devices::BRAKE_PRESSURE_FRONT)
     , rearBrakePressure(canDispatcher, Device::Devices::BRAKE_PRESSURE_REAR)
-    , frontDisplacement(canDispatcher, Device::Devices::DISPLACEMENT_FRONT)
-    , rearDisplacement(canDispatcher, Device::Devices::DISPLACEMENT_REAR)
+    , ShockDisplacement(canDispatcher, Device::Devices::DISPLACEMENT_FRONT)
     {
 
     }
@@ -68,16 +67,14 @@ namespace BajaWildcatRacing
     }
 
     ShockDisplacement DrivetrainSubsystem::getDisplacement(){
-        ShockDisplacementPair front = frontDisplacement.getDisplacement();
-        ShockDisplacementPair rear = rearDisplacement.getDisplacement();
-        ShockDisplacement both;
+        ShockDisplacement both = ShockDisplacement.getDisplacement();
 
         // Physically wired backwards so the values are swapped because it cannot be rewired right now
-        both.frontLeft = front.right * -.00968 + 9.9;
-        both.frontRight = front.left * -.00968 + 9.9;
+        both.frontLeft = both.frontLeft * -.00968 + 9.9;
+        both.frontRight = both.frontRight * -.00968 + 9.9;
 
-        both.rearLeft = rear.left * -.00968 + 9.9;
-        both.rearRight = rear.right * -.00968 + 9.9;
+        both.rearLeft = both.rearLeft * -.00968 + 9.9;
+        both.rearRight = both.rearRight * -.00968 + 9.9;
         return both;
     }
 
