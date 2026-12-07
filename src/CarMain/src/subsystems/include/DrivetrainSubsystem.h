@@ -39,8 +39,7 @@ namespace BajaWildcatRacing
 
             Spedometer spedometer;
 
-            BrakePressureSensor frontBrakePressure;
-            BrakePressureSensor rearBrakePressure;
+            BrakePressureSensor brakePressure;
 
             Displacement frontDisplacement;
             Displacement rearDisplacement;

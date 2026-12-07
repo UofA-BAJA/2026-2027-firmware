@@ -7,8 +7,7 @@ namespace BajaWildcatRacing
     : cvtTemperature(canDispatcher, Device::Devices::CVT_TEMP)
     , tachometer(canDispatcher, Device::Devices::TACHOMETER)
     , spedometer(canDispatcher, Device::Devices::SPEDOMETER)
-    , frontBrakePressure(canDispatcher, Device::Devices::BRAKE_PRESSURE_FRONT)
-    , rearBrakePressure(canDispatcher, Device::Devices::BRAKE_PRESSURE_REAR)
+    , brakePressure(canDispatcher, Device::Devices::BRAKE_PRESSURE) // Using front device ID for both front and rear since they are on the same device
     , frontDisplacement(canDispatcher, Device::Devices::DISPLACEMENT_FRONT)
     , rearDisplacement(canDispatcher, Device::Devices::DISPLACEMENT_REAR)
     {
@@ -57,15 +56,14 @@ namespace BajaWildcatRacing
     }
 
     BrakePressure DrivetrainSubsystem::getBrakePressure(){
-        BrakePressure bp;
-        bp.front = frontBrakePressure.getBrakePressure();
-        bp.rear = rearBrakePressure.getBrakePressure();
+        BrakePressure bp = brakePressure.getBrakePressure();
 
 	BrakePressure bp_psi;
 	bp_psi.front = (bp.front - 102.0) / (921.0 - 102.0) * 5000.0;
 	bp_psi.rear = (bp.rear - 102.0) / (921.0 - 102.0) * 5000.0;
-        return bp_psi;
+    return bp_psi;
     }
+    
 
     ShockDisplacement DrivetrainSubsystem::getDisplacement(){
         ShockDisplacementPair front = frontDisplacement.getDisplacement();
