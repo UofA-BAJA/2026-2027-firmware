@@ -9,16 +9,37 @@ const int RADIO_INT_PIN = 16;
 
 const uint32_t USB_DELIMITER = 0xAAAAAAAA;
 
+//output buffer to USB
 uint8_t outputBuf[RH_RF95_MAX_MESSAGE_LEN + 10];
 uint16_t outputBufLength = 0;
 
+//queue for outbound commands 
 uint8_t commandQueue[256];
 uint8_t commandQueueLength = 0;
+int sendIndex = 0;
+
+//temp variables for longer commands
 int newFrequency = -1;
 uint8_t newDataTypeMask[32];
+uint8_t dbTitleLen = 0;
+unsigned char title[150];
 
+//output buffer to radio
 uint8_t radioOutputBuf[RH_RF95_MAX_MESSAGE_LEN];
 uint16_t radioOuputBufLength = 0;
+
+//recieve buffer from radio
+uint8_t buf[RH_RF95_MAX_MESSAGE_LEN];
+uint8_t len = sizeof(buf);
+
+//for serial reading
+uint8_t serialLastByte;
+uint8_t intQueue[4];
+
+//flags
+bool flash = true;
+bool stuffRemains = false;
+bool acknowledged = false;
 
 // Singleton instance of the radio driver
 RH_RF95 rf95(RADIO_CS_PIN, RADIO_INT_PIN);
@@ -54,18 +75,6 @@ void setup()
     rf95.setHeaderFlags(0x00); // clear flags
 
 }
-
-//put these not on the stack
-uint8_t buf[RH_RF95_MAX_MESSAGE_LEN];
-uint8_t len = sizeof(buf);
-
-uint8_t serialLastByte;
-uint8_t intQueue[4];
-
-bool flash = true;
-bool stuffRemains = false;
-bool acknowledged = false;
-int sendIndex = 0;
 
 void loop()
 {
@@ -120,16 +129,32 @@ void loop()
                     for(; sendIndex < commandQueueLength; sendIndex++){
                         // Serial.println("actually adding commands");
                         if(commandQueue[sendIndex] == 0){
-                            if(RH_RF95_MAX_MESSAGE_LEN - radioOuputBufLength > 4){
+                            //copy new frequency
+                            if(RH_RF95_MAX_MESSAGE_LEN - radioOuputBufLength > 5){
+                                radioOutputBuf[radioOuputBufLength] = 0;
+                                radioOuputBufLength++;
                                 memcpy(radioOutputBuf + radioOuputBufLength, &newFrequency, 4);
                                 radioOuputBufLength += 4;
                             }else{
                                 stuffRemains = true;
                             }
                         }else if(commandQueue[sendIndex] == 1){
-                            if(RH_RF95_MAX_MESSAGE_LEN - radioOuputBufLength > 32){
+                            //copy new data types
+                            if(RH_RF95_MAX_MESSAGE_LEN - radioOuputBufLength > 33){
+                                radioOutputBuf[radioOuputBufLength] = 1;
+                                radioOuputBufLength++;
                                 memcpy(radioOutputBuf + radioOuputBufLength, newDataTypeMask, 32);
                                 radioOuputBufLength += 32;
+                            }else{
+                                stuffRemains = true;
+                            }
+                        }else if(commandQueue[sendIndex] == 100){
+                            //collect file name for start_log
+                            if(RH_RF95_MAX_MESSAGE_LEN - radioOuputBufLength > dbTitleLen + 1){
+                                radioOutputBuf[radioOuputBufLength] = 100;
+                                radioOuputBufLength++;
+                                memcpy(radioOutputBuf + radioOuputBufLength, title, dbTitleLen);
+                                radioOuputBufLength += dbTitleLen;
                             }else{
                                 stuffRemains = true;
                             }
@@ -167,6 +192,7 @@ void loop()
         // Nothing Recieved
     }
 
+    //Read in data from USB
     while(Serial.available() > 0){
         serialLastByte = (uint8_t)Serial.read();
 
@@ -188,6 +214,21 @@ void loop()
                     read = Serial.read();
                     if(read == -1) break; //if we read nothing, stop
                     newDataTypeMask[i] = (uint8_t)read;
+                }
+            }
+            //Start log filename
+            else if(serialLastByte == 100){
+                int read = -1;
+                uint8_t len = (uint8_t)Serial.read();
+                if(len < 1){
+                    dbTitleLen = 0;
+                }else{
+                    dbTitleLen = len;
+                    for(int i = 0; i < dbTitleLen; i++){
+                        read = Serial.read(); 
+                        if(read == -1) break; //if we read nothing, stop
+                        title[i] = (unsigned char)read;
+                    }
                 }
             }
 
