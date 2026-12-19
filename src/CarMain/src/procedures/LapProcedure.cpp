@@ -21,8 +21,7 @@ namespace BajaWildcatRacing{
             , coms(coms)
             {
                 this->frequency = 10;
-                isReady = false;
-                carTimeSet = false;
+               
             }
 
             void init() override {
