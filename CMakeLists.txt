@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.0.0)
-project(BajaCar VERSION 0.1.0 LANGUAGES CXX)
+project(BajaCar VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 
@@ -10,10 +10,14 @@ include_directories(
         ${CMAKE_SOURCE_DIR}/src/CarMain/include
         #Wrapper Libraries
         ${CMAKE_SOURCE_DIR}/src/CarMain/src/devices/include
-        #Coms
-        ${CMAKE_SOURCE_DIR}/src/CarMain/src/coms/include
         #Subsystems
         ${CMAKE_SOURCE_DIR}/src/CarMain/src/subsystems/include
+        #Coms
+        ${CMAKE_SOURCE_DIR}/src/CarMain/src/coms/include
+        #Data Storage
+        ${CMAKE_SOURCE_DIR}/src/CarMain/src/storage/include
+        #Car Time
+        ${CMAKE_SOURCE_DIR}/src/CarMain/src/time/include
 )
 
 find_package(PkgConfig REQUIRED)
@@ -29,12 +33,16 @@ file(GLOB WRAPPER_FILES ${CMAKE_SOURCE_DIR}/src/CarMain/src/devices/*.cpp)
 file(GLOB SRC_FILES ${CMAKE_SOURCE_DIR}/src/CarMain/src/*.cpp)
 # Grab all the .cpp files in subsystems recursively
 file(GLOB_RECURSE SUBSYSTEM_FILES ${CMAKE_SOURCE_DIR}/src/CarMain/src/subsystems/*.cpp)
-# Grab all the .cpp files in commands recursively
+# Grab all the .cpp files in procedures recursively
 file(GLOB_RECURSE PROCEDURE_FILES ${CMAKE_SOURCE_DIR}/src/CarMain/src/procedures/*.cpp)
 # Grab all the .cpp files in coms recursively
 file(GLOB_RECURSE COMS_FILES ${CMAKE_SOURCE_DIR}/src/CarMain/src/coms/*.cpp)
+# Grab all the .cpp files in data storage recursively
+file(GLOB_RECURSE DATA_STORAGE_FILES ${CMAKE_SOURCE_DIR}/src/CarMain/src/storage/*.cpp)
+# Grab all the .cpp files in car time recursively
+file(GLOB_RECURSE TIME_FILES ${CMAKE_SOURCE_DIR}/src/CarMain/src/time/*.cpp)
 
-set(SOURCE_FILES ${SRC_FILES} ${SUBSYSTEM_FILES} ${PROCEDURE_FILES} ${COMS_FILES} ${WRAPPER_FILES})
+set(SOURCE_FILES ${SRC_FILES} ${SUBSYSTEM_FILES} ${PROCEDURE_FILES} ${COMS_FILES} ${DATA_STORAGE_FILES} ${WRAPPER_FILES} ${TIME_FILES})
 
 add_executable(carComputer ${SOURCE_FILES})
 
